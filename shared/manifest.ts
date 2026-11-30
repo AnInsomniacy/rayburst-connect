@@ -48,7 +48,16 @@ export function buildExtensionManifest(browser: string, mode = 'production') {
     host_permissions: [...LOOPBACK_HOST_PERMISSIONS, ...BROAD_DOWNLOAD_ORIGINS],
     optional_host_permissions: [],
     ...(browser === 'firefox'
-      ? { sidebar_action: { default_panel: 'media.html', default_title: 'Rayburst' } }
+      ? {
+          // Firefox shows a sidebar with open_at_install on install, and on every
+          // extension start (update, re-enable) if it was the last one opened,
+          // replacing the sidebar the user had open. It opens on request only (#120).
+          sidebar_action: {
+            default_panel: 'media.html',
+            default_title: 'Rayburst',
+            open_at_install: false,
+          },
+        }
       : { side_panel: { default_path: 'media.html' } }),
     ...(browser === 'firefox'
       ? {

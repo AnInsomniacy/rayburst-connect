@@ -302,6 +302,40 @@ describe('browser discovery integration', () => {
     );
     expect((await snapshot()).contexts[0]?.url).toBe(details.url);
   });
+  it('leaves the badge alone for navigations outside a tab (#121)', async () => {
+    vi.mocked(browser.action.setBadgeText).mockClear();
+    await fakeBrowser.webNavigation.onCommitted.trigger({
+      tabId: -1,
+      frameId: 0,
+      url: 'https://example.com/prerendered',
+      processId: 1,
+      parentFrameId: -1,
+      timeStamp: Date.now(),
+      transitionType: 'link',
+      transitionQualifiers: [],
+      documentLifecycle: 'prerender',
+      frameType: 'outermost_frame',
+    });
+    await fakeBrowser.webNavigation.onCommitted.trigger({
+      tabId,
+      frameId: 0,
+      url: frameUrl,
+      processId: 1,
+      parentFrameId: -1,
+      timeStamp: Date.now(),
+      transitionType: 'link',
+      transitionQualifiers: [],
+      documentLifecycle: 'active',
+      frameType: 'outermost_frame',
+    });
+    await vi.waitFor(() =>
+      expect(browser.action.setBadgeText).toHaveBeenCalledWith(expect.objectContaining({ tabId })),
+    );
+    expect(browser.action.setBadgeText).not.toHaveBeenCalledWith(
+      expect.objectContaining({ tabId: -1 }),
+    );
+  });
+
   it('ignores privileged commands from content scripts', async () => {
     const result = await sendRuntimeMessage(
       { type: 'MEDIA_ENABLE', tabId, enabled: false },

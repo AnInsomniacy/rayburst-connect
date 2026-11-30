@@ -8,6 +8,7 @@ function createDeps(
   options: {
     action?: 'launch' | 'browser';
     ready?: boolean;
+    running?: boolean;
     activationResult?: boolean;
     activationFails?: boolean;
     routeFails?: boolean;
@@ -18,6 +19,7 @@ function createDeps(
   settings.desktopUnavailable.action = options.action ?? 'browser';
   const deps = downloadDeps({ getSettings: () => settings });
   vi.mocked(deps.desktopClient.isReady).mockResolvedValue(options.ready ?? false);
+  vi.mocked(deps.desktopClient.isRunning).mockResolvedValue(options.running ?? true);
   vi.mocked(deps.desktopClient.addDownload).mockImplementation(async () => {
     if (options.routeFails || !(options.ready || options.activationResult))
       throw new ApiUnreachableError();
@@ -53,6 +55,30 @@ describe('automatic download fallback', () => {
         context: expect.objectContaining({ mode: 'continued', reason: 'desktop-unavailable' }),
       }),
     );
+  });
+
+  it('keeps a download quietly in browser mode when Rayburst is closed (#119)', async () => {
+    const onDesktopUnreachable = vi.fn();
+    const deps = { ...createDeps({ running: false }), onDesktopUnreachable };
+    const orchestrator = new DownloadOrchestrator(deps);
+
+    expect(await orchestrator.handleFirefoxCreatedDownload(createDownloadItem())).toBe(false);
+    expect(onDesktopUnreachable).not.toHaveBeenCalled();
+    expect(deps.diagnosticLog.append).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 'download_restored_to_browser',
+        context: expect.objectContaining({ reason: 'desktop-not-running' }),
+      }),
+    );
+  });
+
+  it('still reports a running Rayburst that is not ready in browser mode', async () => {
+    const onDesktopUnreachable = vi.fn();
+    const deps = { ...createDeps({ running: true }), onDesktopUnreachable };
+    const orchestrator = new DownloadOrchestrator(deps);
+
+    expect(await orchestrator.handleFirefoxCreatedDownload(createDownloadItem())).toBe(false);
+    expect(onDesktopUnreachable).toHaveBeenCalledTimes(1);
   });
 
   it('intercepts normally in browser mode when Rayburst and its engine are ready', async () => {

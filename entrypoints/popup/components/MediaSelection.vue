@@ -284,20 +284,30 @@ function submit() {
     </p>
     <!-- Leaving sits at the start, the next step at the end, in every state. -->
     <footer class="media-actions">
-      <NButton size="small" quaternary class="media-back" @click="emit('back')">
+      <NButton
+        size="small"
+        quaternary
+        class="media-back"
+        :title="i18n('media_back')"
+        @click="emit('back')"
+      >
         <template #icon>
           <NIcon><ChevronBackOutline /></NIcon>
         </template>
-        {{ i18n('media_back') }}
+        <span class="media-link">{{ i18n('media_back') }}</span>
       </NButton>
       <NButton
         v-if="['hls', 'dash'].includes(item.kind)"
         size="small"
         quaternary
         class="media-back"
+        :title="`${i18n('resources_key')} / ${i18n('resources_manifest')}`"
         @click="emit('advanced')"
-        >{{ i18n('resources_key') }} / {{ i18n('resources_manifest') }}</NButton
       >
+        <span class="media-link"
+          >{{ i18n('resources_key') }} / {{ i18n('resources_manifest') }}</span
+        >
+      </NButton>
       <span class="media-actions__space" />
       <template v-if="ready && presentation">
         <NButton size="small" :disabled="busy" @click="emit('cancel')">{{
@@ -347,6 +357,10 @@ function submit() {
 <style scoped>
 .media-selection {
   display: grid;
+  /* An auto column grows to its widest child's min-content: one row of
+     buttons wider than the popup pushed every field past its right edge,
+     where the popup clips it (#118). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 h3 {
@@ -367,14 +381,25 @@ h3 {
   align-items: center;
   gap: 8px;
   padding-top: 4px;
+  min-width: 0;
 }
 .media-actions__space {
   flex: 1;
 }
-/* The way out reads as a quiet link, aligned with the text above it. */
+/* The way out reads as a quiet link, aligned with the text above it. Links
+   give way to the next step when the row is short, ending in an ellipsis. */
 .media-back {
   margin-inline-start: -8px;
   color: var(--color-on-surface-variant);
+  flex-shrink: 1;
+  min-width: 0;
+}
+/* The button's content is a flex row; only an element of its own can end
+   in an ellipsis. */
+.media-link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .media-back + .media-back {
   margin-inline-start: 0;
@@ -388,6 +413,7 @@ h3 {
 }
 .n-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .n-form-item {

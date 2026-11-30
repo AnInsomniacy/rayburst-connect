@@ -115,6 +115,7 @@ interface SendOptions {
 
 type DeliveryFailureReason =
   | 'desktop-unavailable'
+  | 'desktop-not-running'
   | 'api-auth-failed'
   | 'api-incompatible'
   | 'api-unreachable'
@@ -126,7 +127,8 @@ type DeliveryFailureReason =
 
 /**
  * Failures the user should hear about: the browser kept a download it was
- * meant to hand over. A desktop that answered with a fallback explains itself.
+ * meant to hand over. A desktop that answered with a fallback explains itself,
+ * and a closed desktop under "Use Browser" is the fallback the user chose.
  */
 const UNREACHABLE_REASONS: ReadonlySet<DeliveryFailureReason> = new Set([
   'desktop-unavailable',
@@ -428,9 +430,12 @@ export class DownloadOrchestrator {
   private async prepareDesktop(settings: DownloadSettings): Promise<Readiness> {
     if (settings.desktopUnavailable.action === 'launch')
       return this.ensureDesktopActivated(settings);
-    return (await this.deps.desktopClient.isReady())
-      ? { ok: true }
-      : { ok: false, reason: 'desktop-unavailable' };
+    if (await this.deps.desktopClient.isReady()) return { ok: true };
+    // A desktop that answers but is not ready may be losing downloads; one
+    // that does not answer is closed, which "Use Browser" covers (#119).
+    return (await this.deps.desktopClient.isRunning())
+      ? { ok: false, reason: 'desktop-unavailable' }
+      : { ok: false, reason: 'desktop-not-running' };
   }
 
   /** Launch-mode activation: start the app and wait for its API. */

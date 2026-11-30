@@ -57,4 +57,10 @@ describe('buildExtensionManifest', () => {
     ]);
     expect(manifest.browser_specific_settings).not.toHaveProperty('gecko_android');
   });
+  it('opens the Firefox sidebar only on request (#120)', () => {
+    expect(buildExtensionManifest('firefox')).toHaveProperty(
+      'sidebar_action.open_at_install',
+      false,
+    );
+  });
 });

@@ -80,6 +80,9 @@ export function startMediaDiscovery(options: {
   }
 
   async function updateBadge(tabId: number) {
+    // Navigations outside a tab (prerendering, browser panels such as
+    // Vivaldi's) report tab -1, which the action API rejects (#121).
+    if (tabId < 0) return;
     const count = await catalog.run((state) => countMediaResources(state.candidates, tabId));
     await browser.action.setBadgeText({
       tabId,
