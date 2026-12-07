@@ -243,6 +243,23 @@ describe('DownloadOrchestrator', () => {
       }),
     );
   });
+
+  it('records why a page-made download was not taken over (#121)', async () => {
+    const blobDeps = deps();
+    await new DownloadOrchestrator(blobDeps).handleFirefoxCreatedDownload(
+      item({ url: 'blob:https://example.com/6f1c', finalUrl: 'blob:https://example.com/6f1c' }),
+    );
+    expect(blobDeps.diagnosticLog.append).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 'download_skipped',
+        context: expect.objectContaining({ stage: 'scheme', scheme: 'blob:' }),
+      }),
+    );
+    expect(blobDeps.diagnosticLog.append).not.toHaveBeenCalledWith(
+      expect.objectContaining({ context: expect.objectContaining({ url: expect.anything() }) }),
+    );
+  });
+
   it('asks the desktop to verify what the browser received', async () => {
     const add = vi.mocked(baseDeps.desktopClient.addDownload);
     await new DownloadOrchestrator(baseDeps).handleChromiumTakeover(item());

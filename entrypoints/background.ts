@@ -523,11 +523,22 @@ export default defineBackground(() => {
   // other-extensions scope; this extension's own browser fallbacks never do.
   function isPotentialChromiumDownload(item: Browser.downloads.DownloadItem): boolean {
     if (item.state !== 'in_progress' || item.byExtensionId === browser.runtime.id) return false;
+    let protocol = 'unknown';
     try {
-      return ['http:', 'https:'].includes(new URL(item.url).protocol);
+      protocol = new URL(item.url).protocol;
     } catch {
-      return false;
+      // Logged below as an unknown scheme.
     }
+    if (['http:', 'https:'].includes(protocol)) return true;
+    // A page-made blob or data download cannot be fetched again elsewhere; say
+    // so when such a download would otherwise have been taken over (#121).
+    if (settings.enabled && settings.interceptionScope.browserDownloads)
+      logInfo('download_skipped', 'Download was skipped by the filter', {
+        stage: 'scheme',
+        scheme: protocol,
+        mime: item.mime || '',
+      });
+    return false;
   }
 
   function logDownloadHandlerError(item: Browser.downloads.DownloadItem, error: unknown): void {

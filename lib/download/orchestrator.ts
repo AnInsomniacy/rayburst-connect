@@ -158,7 +158,15 @@ interface SendUrlOptions {
   allowActivation?: boolean;
 }
 
-const SILENT_SKIP_STAGES = new Set(['enabled', 'self-trigger', 'interception-scope', 'scheme']);
+// Downloads the user switched off, or left out of the interception scope, and
+// those this extension started need no record: logging them would push useful
+// entries out of the journal. Every other skip leaves a reason (#121).
+const SILENT_SKIP_STAGES = new Set(['enabled', 'self-trigger', 'interception-scope']);
+
+/** The scheme alone: a blob or data link can be long and carries page content. */
+function schemeOf(url: string): string {
+  return /^[a-z][a-z0-9+.-]*:/i.exec(url)?.[0] ?? 'unknown';
+}
 
 /** How long pausing a browser download may take before the handoff goes on. */
 export const PAUSE_DEADLINE_MS = 3_000;
@@ -416,7 +424,7 @@ export class DownloadOrchestrator {
 
     if (verdict === 'skip' && !SILENT_SKIP_STAGES.has(stageName ?? '')) {
       this.log('download_skipped', 'Download was skipped by the filter', {
-        url: item.url,
+        ...(stageName === 'scheme' ? { scheme: schemeOf(item.url) } : { url: item.url }),
         stage: stageName ?? 'unknown',
         mime: item.mime,
         tabUrl,
